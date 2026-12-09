@@ -1,0 +1,31 @@
+"""A client for the Snow API (https://docs.snowsign.io).
+
+A client acts for one vault with one API key: an ECDSA P-384 key whose
+public half was added to the vault and approved by its owner. Every request
+is signed with the private key.
+
+    import snowsign
+
+    client = snowsign.Client.from_key_file(vault_id, key_id, "snow-api-key.pem")
+    print(client.ping())
+"""
+
+from ._spec import API_VERSION, ROLE_READ, ROLE_WRITE, SCHEME
+from ._version import __version__
+from .client import DEFAULT_BASE_URL, Client, Pong, load_private_key, signing_string
+from .errors import APIError, Code
+
+__all__ = [
+    "API_VERSION",
+    "APIError",
+    "Client",
+    "Code",
+    "DEFAULT_BASE_URL",
+    "Pong",
+    "ROLE_READ",
+    "ROLE_WRITE",
+    "SCHEME",
+    "__version__",
+    "load_private_key",
+    "signing_string",
+]

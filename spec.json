@@ -1,0 +1,155 @@
+{
+  "version": "v1",
+  "scheme": "SNOW1-ECDSA-P384-SHA384",
+  "headers": {
+    "vault": "Snow-Vault-Id",
+    "key": "Snow-Key-Id",
+    "timestamp": "Snow-Timestamp",
+    "nonce": "Snow-Nonce",
+    "signature": "Snow-Signature",
+    "request_id": "Snow-Request-Id",
+    "server_time": "Snow-Server-Time"
+  },
+  "limits": {
+    "window_seconds": 30,
+    "max_body_bytes": 1048576,
+    "per_key_minute": 300,
+    "per_address_minute": 600,
+    "max_allowed_ips": 20,
+    "nonce_min_length": 16,
+    "nonce_max_length": 64
+  },
+  "roles": [
+    "read",
+    "write"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/v1/ping",
+      "role": "read",
+      "summary": "Checks that a key works."
+    }
+  ],
+  "codes": [
+    {
+      "code": 0,
+      "name": "ok",
+      "status": 200,
+      "message": "",
+      "fix": ""
+    },
+    {
+      "code": 1000,
+      "name": "invalid_request",
+      "status": 400,
+      "message": "The request is not valid.",
+      "fix": "Check the method, path, query and body against the endpoint's reference."
+    },
+    {
+      "code": 1001,
+      "name": "not_found",
+      "status": 404,
+      "message": "No such endpoint.",
+      "fix": "Check the path and the version prefix."
+    },
+    {
+      "code": 1002,
+      "name": "method_not_allowed",
+      "status": 405,
+      "message": "This endpoint does not take this method.",
+      "fix": "Use the method in the endpoint's reference."
+    },
+    {
+      "code": 1003,
+      "name": "rate_limited",
+      "status": 429,
+      "message": "Too many requests.",
+      "fix": "Wait and send fewer requests."
+    },
+    {
+      "code": 1004,
+      "name": "body_too_large",
+      "status": 413,
+      "message": "The request body is too large.",
+      "fix": "Send a body of at most 1 MiB."
+    },
+    {
+      "code": 2000,
+      "name": "auth_headers",
+      "status": 401,
+      "message": "An authentication header is missing or malformed.",
+      "fix": "Send all five Snow- headers in the documented form."
+    },
+    {
+      "code": 2001,
+      "name": "auth_failed",
+      "status": 401,
+      "message": "The key, vault or signature is wrong.",
+      "fix": "Check the key ID, the vault ID and that the signature covers exactly what was sent."
+    },
+    {
+      "code": 2002,
+      "name": "timestamp_out_of_window",
+      "status": 401,
+      "message": "The timestamp is too far from Snow's time.",
+      "fix": "Sync the clock. The Snow-Server-Time response header has Snow's time."
+    },
+    {
+      "code": 2003,
+      "name": "nonce_reused",
+      "status": 401,
+      "message": "This nonce was already used.",
+      "fix": "Send a new random nonce with every request."
+    },
+    {
+      "code": 2004,
+      "name": "key_revoked",
+      "status": 401,
+      "message": "This API key is revoked.",
+      "fix": "Add a new key in the vault's Connections."
+    },
+    {
+      "code": 2005,
+      "name": "ip_not_allowed",
+      "status": 403,
+      "message": "This address is not on the key's allowlist.",
+      "fix": "Call from an allowed address, or change the key's allowlist."
+    },
+    {
+      "code": 2006,
+      "name": "api_access_off",
+      "status": 403,
+      "message": "API access is off for this vault.",
+      "fix": "Turn on API access in the vault's Policies."
+    },
+    {
+      "code": 2007,
+      "name": "role_not_allowed",
+      "status": 403,
+      "message": "This key's role does not allow this.",
+      "fix": "Use a key with the write role."
+    },
+    {
+      "code": 2008,
+      "name": "vault_unavailable",
+      "status": 403,
+      "message": "This vault is not available.",
+      "fix": "The vault is archived or not set up yet."
+    },
+    {
+      "code": 2009,
+      "name": "key_pending",
+      "status": 401,
+      "message": "This API key is waiting for the owner's approval.",
+      "fix": "The vault's owner approves the key in Snow Signer."
+    },
+    {
+      "code": 9000,
+      "name": "internal",
+      "status": 500,
+      "message": "Something went wrong. Try again.",
+      "fix": "Retry. If it keeps failing, contact Snow with the Snow-Request-Id."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Rewrites snowsign/_spec.py from spec.json, the Snow API's specification."""
+
+import json
+import pathlib
+
+root = pathlib.Path(__file__).resolve().parent.parent
+spec = json.loads((root / "spec.json").read_text())
+h, limits = spec["headers"], spec["limits"]
+if not spec.get("scheme") or not spec.get("codes") or not h.get("signature"):
+    raise SystemExit("spec.json is incomplete")
+
+out = [
+    '"""Generated from spec.json by scripts/generate. Do not edit."""',
+    "",
+    "from enum import IntEnum",
+    "",
+    "#: The API version this client speaks.",
+    f"API_VERSION = {spec['version']!r}",
+    "#: The request signature scheme, the signing string's first line.",
+    f"SCHEME = {spec['scheme']!r}",
+    "",
+]
+for name, key in [
+    ("VAULT", "vault"), ("KEY", "key"), ("TIMESTAMP", "timestamp"), ("NONCE", "nonce"),
+    ("SIGNATURE", "signature"), ("REQUEST_ID", "request_id"), ("SERVER_TIME", "server_time"),
+]:
+    out.append(f"HEADER_{name} = {h[key]!r}")
+out += [
+    "",
+    "#: The largest request body Snow takes.",
+    f"MAX_BODY_BYTES = {limits['max_body_bytes']}",
+    "#: How far a request's timestamp may be from Snow's time.",
+    f"TIMESTAMP_WINDOW_SECONDS = {limits['window_seconds']}",
+    "",
+]
+for r in spec["roles"]:
+    out.append(f"ROLE_{r.upper()} = {r!r}")
+out += [
+    "",
+    "",
+    "class Code(IntEnum):",
+    '    """The response codes."""',
+    "",
+    "    #: A response that carried no Snow response code, such as an error",
+    "    #: page from a proxy in between.",
+    "    UNKNOWN = -1",
+]
+for c in spec["codes"]:
+    doc = c["message"] or "The request succeeded."
+    out.append(f"    #: {doc} (HTTP {c['status']})")
+    out.append(f"    {c['name'].upper()} = {c['code']}")
+(root / "snowsign" / "_spec.py").write_text("\n".join(out) + "\n")
