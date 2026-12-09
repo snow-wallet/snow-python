@@ -6,7 +6,7 @@ The Python client for the [Snow API](https://docs.snowsign.io).
 pip install git+https://github.com/snow-wallet/snow-python
 ```
 
-Python 3.9 or later. The package is `snowsign`.
+Python 3.10 or later. The package is `snowsign`.
 
 ## Use
 
