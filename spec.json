@@ -29,6 +29,12 @@
       "path": "/v1/ping",
       "role": "read",
       "summary": "Checks that a key works."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts",
+      "role": "read",
+      "summary": "Lists the vault's accounts."
     }
   ],
   "codes": [
