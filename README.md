@@ -24,6 +24,13 @@ pong = client.ping()
 print(pong.message, pong.role)
 ```
 
+| Method | Endpoint |
+|---|---|
+| `client.ping()` | [`GET /v1/ping`](https://docs.snowsign.io/reference/ping/) |
+| `client.accounts()` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/) |
+
+Timestamps are Unix milliseconds (`created_at_millis`), with a `datetime` beside each (`created_at`).
+
 `Client(vault_id, key_id, private_key)` takes the key as PEM or as a `cryptography` private key. Options: `base_url`, `timeout`, `user_agent`.
 
 ## Errors

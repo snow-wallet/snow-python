@@ -86,6 +86,23 @@ class Pong:
         return datetime.fromtimestamp(self.time_millis / 1000, tz=timezone.utc)
 
 
+@dataclass(frozen=True)
+class Account:
+    """One account of the vault."""
+
+    #: The account's ID.
+    id: str
+    #: The account's name in Snow.
+    label: str
+    #: When the account was created, in Unix milliseconds.
+    created_at_millis: int
+
+    @property
+    def created_at(self) -> datetime:
+        """When the account was created."""
+        return datetime.fromtimestamp(self.created_at_millis / 1000, tz=timezone.utc)
+
+
 class Client:
     """Calls the Snow API for one vault with one API key.
 
@@ -140,6 +157,14 @@ class Client:
         return Pong(
             message=d["message"], vault_id=d["vault_id"], key_id=d["key_id"], role=d["role"], time_millis=d["time"]
         )
+
+    def accounts(self) -> list[Account]:
+        """Lists the vault's accounts, oldest first, without the archived ones: GET /v1/accounts.
+
+        Any role may call it.
+        """
+        d = self.call("GET", "/v1/accounts")
+        return [Account(id=a["id"], label=a["label"], created_at_millis=a["created_at"]) for a in d["accounts"]]
 
     def call(self, method: str, target: str, body: Any = None) -> Any:
         """Sends a signed request and returns the response's data.

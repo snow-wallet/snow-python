@@ -63,6 +63,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/ping":
             return self.answer(200, {"success": True, "code": 0, "data": {
                 "message": "pong", "vault_id": VAULT, "key_id": KEY, "role": "read", "time": 1796840030726}})
+        if self.path == "/v1/accounts":
+            return self.answer(200, {"success": True, "code": 0, "data": {"accounts": [
+                {"id": "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "label": "Main", "created_at": 1765300000000},
+                {"id": "8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081", "label": "Desk", "created_at": 1765300001500}]}})
         if self.path == "/v1/limited":
             return self.answer(429, {"success": False, "code": 1003, "error": "Too many requests."})
         if self.path == "/v1/newer":
@@ -99,6 +103,14 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(int(pong.time.timestamp() * 1000), 1796840030726)
         agent = self.server.seen[-1][3]["User-Agent"]
         self.assertEqual(agent, f"my-bot/1.2 snow-python/{snowsign.__version__}")
+
+    def test_accounts(self):
+        got = self.client().accounts()
+        self.assertEqual([(a.id, a.label, a.created_at_millis) for a in got], [
+            ("7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "Main", 1765300000000),
+            ("8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081", "Desk", 1765300001500)])
+        self.assertEqual(round(got[1].created_at.timestamp() * 1000), 1765300001500)
+        self.assertEqual(self.server.seen[-1][:2], ("GET", "/v1/accounts"))
 
     def test_call_signs_query_and_body(self):
         out = self.client().call("POST", "/v1/things?a=1&b=x%20y", {"n": 1})
