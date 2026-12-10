@@ -62,5 +62,9 @@ class Code(IntEnum):
     VAULT_UNAVAILABLE = 2008
     #: This API key is waiting for the owner's approval. (HTTP 401)
     KEY_PENDING = 2009
+    #: No such account. (HTTP 404)
+    ACCOUNT_NOT_FOUND = 3000
+    #: No such transaction. (HTTP 404)
+    TRANSACTION_NOT_FOUND = 3001
     #: Something went wrong. Try again. (HTTP 500)
     INTERNAL = 9000

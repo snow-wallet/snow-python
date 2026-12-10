@@ -19,7 +19,8 @@
     "nonce_min_length": 16,
     "nonce_max_length": 64,
     "page_default": 100,
-    "page_max": 500
+    "page_max": 500,
+    "page_accounts": 50
   },
   "roles": [
     "read",
@@ -37,6 +38,34 @@
       "path": "/v1/accounts",
       "role": "read",
       "summary": "Lists the vault's accounts.",
+      "paged": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/balances",
+      "role": "read",
+      "summary": "Lists what every account of the vault holds.",
+      "paged": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{account_id}/balances",
+      "role": "read",
+      "summary": "Lists what an account holds.",
+      "paged": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/transactions",
+      "role": "read",
+      "summary": "Lists the transfers into and out of the vault's accounts.",
+      "paged": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{account_id}/transactions",
+      "role": "read",
+      "summary": "Lists the transfers into and out of an account.",
       "paged": true
     }
   ],
@@ -154,11 +183,227 @@
       "fix": "The vault's owner approves the key in Snow Signer."
     },
     {
+      "code": 3000,
+      "name": "account_not_found",
+      "status": 404,
+      "message": "No such account.",
+      "fix": "Use an account ID from the list of accounts."
+    },
+    {
+      "code": 3001,
+      "name": "transaction_not_found",
+      "status": 404,
+      "message": "No such transaction.",
+      "fix": "Use a transaction ID from the list of transactions."
+    },
+    {
       "code": 9000,
       "name": "internal",
       "status": 500,
       "message": "Something went wrong. Try again.",
       "fix": "Retry. If it keeps failing, contact Snow with the Snow-Request-Id."
+    }
+  ],
+  "networks": [
+    {
+      "name": "Ethereum",
+      "asset": "ETH",
+      "transactions": "all"
+    },
+    {
+      "name": "Arbitrum",
+      "asset": "ETH",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Base",
+      "asset": "ETH",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Optimism",
+      "asset": "ETH",
+      "transactions": "all"
+    },
+    {
+      "name": "Polygon",
+      "asset": "POL",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "BSC",
+      "asset": "BNB",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Avalanche",
+      "asset": "AVAX",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Zksync",
+      "asset": "ETH",
+      "transactions": "all"
+    },
+    {
+      "name": "Mantle",
+      "asset": "MNT",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "CronosChain",
+      "asset": "CRO",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Hyperliquid",
+      "asset": "HYPE",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Sei",
+      "asset": "SEI",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Robinhood",
+      "asset": "ETH",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Monad",
+      "asset": "MON",
+      "transactions": "tokens_in"
+    },
+    {
+      "name": "Bitcoin",
+      "asset": "BTC",
+      "transactions": "all"
+    },
+    {
+      "name": "Litecoin",
+      "asset": "LTC",
+      "transactions": "all"
+    },
+    {
+      "name": "Dogecoin",
+      "asset": "DOGE",
+      "transactions": "all"
+    },
+    {
+      "name": "Bitcoin-Cash",
+      "asset": "BCH",
+      "transactions": "all"
+    },
+    {
+      "name": "Dash",
+      "asset": "DASH",
+      "transactions": "all"
+    },
+    {
+      "name": "Zcash",
+      "asset": "ZEC",
+      "transactions": "all"
+    },
+    {
+      "name": "THORChain",
+      "asset": "RUNE",
+      "transactions": "none"
+    },
+    {
+      "name": "MayaChain",
+      "asset": "CACAO",
+      "transactions": "none"
+    },
+    {
+      "name": "Cosmos",
+      "asset": "ATOM",
+      "transactions": "none"
+    },
+    {
+      "name": "Osmosis",
+      "asset": "OSMO",
+      "transactions": "none"
+    },
+    {
+      "name": "Kujira",
+      "asset": "KUJI",
+      "transactions": "none"
+    },
+    {
+      "name": "Dydx",
+      "asset": "DYDX",
+      "transactions": "none"
+    },
+    {
+      "name": "Noble",
+      "asset": "USDC",
+      "transactions": "none"
+    },
+    {
+      "name": "Akash",
+      "asset": "AKT",
+      "transactions": "none"
+    },
+    {
+      "name": "Terra",
+      "asset": "LUNA",
+      "transactions": "none"
+    },
+    {
+      "name": "TerraClassic",
+      "asset": "LUNC",
+      "transactions": "none"
+    },
+    {
+      "name": "Solana",
+      "asset": "SOL",
+      "transactions": "all"
+    },
+    {
+      "name": "Tron",
+      "asset": "TRX",
+      "transactions": "none"
+    },
+    {
+      "name": "Ripple",
+      "asset": "XRP",
+      "transactions": "none"
+    },
+    {
+      "name": "Sui",
+      "asset": "SUI",
+      "transactions": "none"
+    },
+    {
+      "name": "Ton",
+      "asset": "TON",
+      "transactions": "none"
+    },
+    {
+      "name": "Polkadot",
+      "asset": "DOT",
+      "transactions": "none"
+    },
+    {
+      "name": "Cardano",
+      "asset": "ADA",
+      "transactions": "none"
+    },
+    {
+      "name": "Bittensor",
+      "asset": "TAO",
+      "transactions": "none"
+    },
+    {
+      "name": "Near",
+      "asset": "NEAR",
+      "transactions": "none"
+    },
+    {
+      "name": "Pearl",
+      "asset": "PEARL",
+      "transactions": "all"
     }
   ]
 }
