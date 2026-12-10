@@ -17,7 +17,9 @@
     "per_address_minute": 600,
     "max_allowed_ips": 20,
     "nonce_min_length": 16,
-    "nonce_max_length": 64
+    "nonce_max_length": 64,
+    "page_default": 100,
+    "page_max": 500
   },
   "roles": [
     "read",
@@ -34,7 +36,8 @@
       "method": "GET",
       "path": "/v1/accounts",
       "role": "read",
-      "summary": "Lists the vault's accounts."
+      "summary": "Lists the vault's accounts.",
+      "paged": true
     }
   ],
   "codes": [
