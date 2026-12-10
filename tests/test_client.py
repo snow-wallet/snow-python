@@ -87,6 +87,16 @@ class Handler(BaseHTTPRequestHandler):
             f"/v1/accounts/{main['id']}/transactions?direction=in&network=Ethereum&asset=USDT&after=a&from=1765300000000&to=1765300060000&limit=1":
                 {"transactions": [tx], "next_cursor": "dHdv"},
         })
+        req = {"id": "r1", "kind": "transfer", "status": "executing", "summary": "0.002 BNB", "network": "BSC", "hash": None, "error": None,
+               "reference": "float-1", "created_at": 1765300010000, "updated_at": 1765300011000}
+        pages.update({
+            "/v1/transfers": req,
+            "/v1/requests/r1": dict(req, status="completed", hash="0xdef"),
+            "/v1/swaps/quote": {"quote_id": "q1", "expires_at": 1765300300000, "amount": "250", "offers": [
+                {"provider": "kyber", "amount_out": "249.31", "amount_in_usd": "250", "amount_out_usd": None, "fee_usd": None, "seconds": 40,
+                 "steps": ["Approve", "Swap"], "network_fee": "0.00021", "fee_short": True}], "unavailable": [{"provider": "near", "reason": "no"}]},
+            "/v1/swaps": {"provider": "kyber", "amount_out": "249.31", "min_out": "246.81", "requests": [dict(req, kind="swap")]},
+        })
         if self.path in pages:
             return self.answer(200, {"success": True, "code": 0, "data": pages[self.path]})
         if self.path == "/v1/limited":
@@ -166,6 +176,26 @@ class ClientTest(unittest.TestCase):
         page = c.transactions_page(account_id=main, direction="in", network="Ethereum", asset="USDT", after="a", from_time=at,
                                    to_time=at + timedelta(minutes=1), limit=1)
         self.assertEqual(([t.id for t in page.transactions], page.next_cursor), (["b"], "dHdv"))
+
+    def test_money(self):
+        c = self.client()
+        main, other = "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081"
+        sent = c.transfer(network="BSC", amount="0.002", source_account_id=main, destination_account_id=other, reference="float-1")
+        self.assertEqual((sent.kind, sent.status, sent.done, sent.hash, sent.reference), (snowsign.REQUEST_TRANSFER, "executing", False, None, "float-1"))
+        self.assertEqual(json.loads(self.server.seen[-1][2]), {
+            "asset": {"network": "BSC", "contract": None}, "amount": "0.002", "source": {"type": "account", "id": main},
+            "destination": {"type": "account", "id": other}, "reference": "float-1"})
+        read = c.request(sent.id)
+        self.assertEqual((read.done, read.status, read.hash), (True, snowsign.STATUS_COMPLETED, "0xdef"))
+
+        q = c.quote_swap(main, from_network="BSC", from_contract="0xabc", to_network="BSC", max=True)
+        self.assertEqual((q.quote_id, q.offers[0].fee_short, q.offers[0].network_fee, q.offers[0].fee_usd, q.unavailable[0].provider),
+                         ("q1", True, "0.00021", None, "near"))
+        self.assertEqual(json.loads(self.server.seen[-1][2]), {
+            "account_id": main, "from": {"network": "BSC", "contract": "0xabc"}, "to": {"network": "BSC", "contract": None}, "max": True})
+        made = c.swap(q.quote_id, slippage_bps=100)
+        self.assertEqual((made.min_out, made.requests[0].kind), ("246.81", snowsign.REQUEST_SWAP))
+        self.assertEqual(json.loads(self.server.seen[-1][2]), {"quote_id": "q1", "slippage_bps": 100})
 
     def test_call_signs_query_and_body(self):
         out = self.client().call("POST", "/v1/things?a=1&b=x%20y", {"n": 1})

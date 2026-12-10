@@ -221,6 +221,127 @@ class TransactionsPage:
     next_cursor: Optional[str]
 
 
+#: The kinds of request.
+REQUEST_TRANSFER = "transfer"
+REQUEST_APPROVAL = "approval"
+REQUEST_SWAP = "swap"
+
+#: The statuses of a request.
+STATUS_PENDING = "pending"
+STATUS_QUEUED = "queued"
+STATUS_EXECUTING = "executing"
+STATUS_COMPLETED = "completed"
+STATUS_FAILED = "failed"
+STATUS_REJECTED = "rejected"
+
+
+def _asset(network: str, contract: Optional[str]) -> dict[str, Any]:
+    return {"network": network, "contract": contract}
+
+
+@dataclass(frozen=True)
+class Request:
+    """A transfer, or one step of a swap, made over the API."""
+
+    #: The request's ID.
+    id: str
+    #: REQUEST_TRANSFER, REQUEST_APPROVAL or REQUEST_SWAP.
+    kind: str
+    #: One of the STATUS constants.
+    status: str
+    #: What the request does.
+    summary: str
+    #: The network its transaction is on.
+    network: str
+    #: The network transaction's hash. None until it was sent.
+    hash: Optional[str]
+    #: Why it failed.
+    error: Optional[str]
+    #: The transfer's reference.
+    reference: Optional[str]
+    #: In Unix milliseconds.
+    created_at_millis: int
+    updated_at_millis: int
+
+    @property
+    def created_at(self) -> datetime:
+        return _millis(self.created_at_millis)
+
+    @property
+    def updated_at(self) -> datetime:
+        return _millis(self.updated_at_millis)
+
+    @property
+    def done(self) -> bool:
+        """The request will change no more."""
+        return self.status in (STATUS_COMPLETED, STATUS_FAILED, STATUS_REJECTED)
+
+
+def _request(d: dict[str, Any]) -> Request:
+    return Request(id=d["id"], kind=d["kind"], status=d["status"], summary=d["summary"], network=d["network"], hash=d.get("hash"),
+                   error=d.get("error"), reference=d.get("reference"), created_at_millis=d["created_at"], updated_at_millis=d["updated_at"])
+
+
+@dataclass(frozen=True)
+class SwapOffer:
+    """One provider's offer for a swap."""
+
+    provider: str
+    #: What is expected to arrive, in whole units.
+    amount_out: str
+    #: In US dollars. None where Snow has no price.
+    amount_in_usd: Optional[str]
+    amount_out_usd: Optional[str]
+    fee_usd: Optional[str]
+    #: How long the swap is expected to take.
+    seconds: int
+    #: The transactions the vault signs, in order.
+    steps: list[str]
+    #: What the steps cost, in whole units of the source network's coin. None where Snow doesn't know.
+    network_fee: Optional[str]
+    #: The account lacks the source network's coin to pay the network fee.
+    fee_short: bool
+
+
+@dataclass(frozen=True)
+class SwapUnavailable:
+    """A provider that doesn't offer a swap, and why."""
+
+    provider: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SwapQuote:
+    """A quote for a swap. It makes the swap once, until it expires."""
+
+    quote_id: str
+    #: In Unix milliseconds.
+    expires_at_millis: int
+    #: The amount of the source asset the quote is for.
+    amount: str
+    #: The providers that make the swap, the best first.
+    offers: list[SwapOffer]
+    unavailable: list[SwapUnavailable]
+
+    @property
+    def expires_at(self) -> datetime:
+        return _millis(self.expires_at_millis)
+
+
+@dataclass(frozen=True)
+class Swap:
+    """A swap that was made."""
+
+    provider: str
+    #: What the swap expects to arrive, in whole units.
+    amount_out: str
+    #: The least the swap accepts.
+    min_out: str
+    #: The swap's steps, in order: token approvals where it needs them, then the swap.
+    requests: list[Request]
+
+
 class Client:
     """Calls the Snow API for one vault with one API key.
 
@@ -389,6 +510,82 @@ class Client:
             ],
             next_cursor=d.get("next_cursor") or None,
         )
+
+    def quote_swap(
+        self,
+        account_id: str,
+        *,
+        from_network: str,
+        to_network: str,
+        from_contract: Optional[str] = None,
+        to_contract: Optional[str] = None,
+        amount: Optional[str] = None,
+        max: bool = False,
+        to_account_id: Optional[str] = None,
+    ) -> SwapQuote:
+        """Quotes a spot swap: POST /v1/swaps/quote. Any role may call it.
+
+        A contract of None is the network's coin. Give amount, in whole
+        units, or max=True for the most the account can swap. When no
+        provider offers the swap the APIError's code is Code.NO_ROUTE.
+        """
+        body: dict[str, Any] = {"account_id": account_id, "from": _asset(from_network, from_contract), "to": _asset(to_network, to_contract)}
+        if amount is not None:
+            body["amount"] = amount
+        if max:
+            body["max"] = True
+        if to_account_id is not None:
+            body["to_account_id"] = to_account_id
+        d = self.call("POST", "/v1/swaps/quote", body)
+        return SwapQuote(
+            quote_id=d["quote_id"], expires_at_millis=d["expires_at"], amount=d["amount"],
+            offers=[SwapOffer(provider=o["provider"], amount_out=o["amount_out"], amount_in_usd=o.get("amount_in_usd"),
+                              amount_out_usd=o.get("amount_out_usd"), fee_usd=o.get("fee_usd"), seconds=o["seconds"], steps=list(o["steps"]),
+                              network_fee=o.get("network_fee"), fee_short=o["fee_short"]) for o in d["offers"]],
+            unavailable=[SwapUnavailable(provider=u["provider"], reason=u["reason"]) for u in d.get("unavailable") or []],
+        )
+
+    def swap(self, quote_id: str, *, slippage_bps: int, provider: Optional[str] = None) -> Swap:
+        """Makes the swap a quote offered: POST /v1/swaps. The key needs the write role.
+
+        slippage_bps is the slippage the swap tolerates, in basis points.
+        provider is one of the quote's offers; None is the best. When the
+        price moved past the slippage nothing is made and the APIError's
+        code is Code.PRICE_MOVED; the quote can be used again until it
+        expires.
+        """
+        body: dict[str, Any] = {"quote_id": quote_id, "slippage_bps": slippage_bps}
+        if provider is not None:
+            body["provider"] = provider
+        d = self.call("POST", "/v1/swaps", body)
+        return Swap(provider=d["provider"], amount_out=d["amount_out"], min_out=d["min_out"], requests=[_request(r) for r in d["requests"]])
+
+    def transfer(
+        self,
+        *,
+        network: str,
+        amount: str,
+        source_account_id: str,
+        destination_account_id: str,
+        contract: Optional[str] = None,
+        reference: Optional[str] = None,
+    ) -> Request:
+        """Transfers an asset between two accounts of the vault: POST /v1/transfers. The key needs the write role.
+
+        A contract of None is the network's coin. amount is in whole
+        units, as a decimal. A reference already used answers with the
+        transfer it made, and makes nothing.
+        """
+        body: dict[str, Any] = {"asset": _asset(network, contract), "amount": amount,
+                                "source": {"type": "account", "id": source_account_id},
+                                "destination": {"type": "account", "id": destination_account_id}}
+        if reference is not None:
+            body["reference"] = reference
+        return _request(self.call("POST", "/v1/transfers", body))
+
+    def request(self, request_id: str) -> Request:
+        """Reads a request made over the API: GET /v1/requests/{request_id}. Any role may call it."""
+        return _request(self.call("GET", f"/v1/requests/{urllib.parse.quote(request_id, safe='')}"))
 
     def call(self, method: str, target: str, body: Any = None) -> Any:
         """Sends a signed request and returns the response's data.

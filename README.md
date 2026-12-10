@@ -33,6 +33,10 @@ print(pong.message, pong.role)
 | `client.balances_page(..., limit=, cursor=)` | The same, one page |
 | `client.transactions(account_id=, direction=, network=, asset=, from_time=, to_time=, after=)` | [`GET /v1/transactions`](https://docs.snowsign.io/reference/transactions/), every page. With `account_id`, [one account's](https://docs.snowsign.io/reference/accounts/transactions/) |
 | `client.transactions_page(..., limit=, cursor=)` | The same, one page |
+| `client.quote_swap(account_id, from_network=, to_network=, from_contract=, to_contract=, amount=, max=, to_account_id=)` | [`POST /v1/swaps/quote`](https://docs.snowsign.io/reference/swaps/quote/) |
+| `client.swap(quote_id, slippage_bps=, provider=)` | [`POST /v1/swaps`](https://docs.snowsign.io/reference/swaps/). Needs the write role |
+| `client.transfer(network=, amount=, source_account_id=, destination_account_id=, contract=, reference=)` | [`POST /v1/transfers`](https://docs.snowsign.io/reference/transfers/). Needs the write role |
+| `client.request(request_id)` | [`GET /v1/requests/{request_id}`](https://docs.snowsign.io/reference/requests/) |
 
 A list comes in [pages](https://docs.snowsign.io/pagination/). The plain method reads them all; the `_page` one returns one page and its `next_cursor`, `None` on the last.
 
