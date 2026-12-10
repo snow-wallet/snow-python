@@ -213,12 +213,12 @@
     {
       "name": "Arbitrum",
       "asset": "ETH",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Base",
       "asset": "ETH",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Optimism",
@@ -228,17 +228,17 @@
     {
       "name": "Polygon",
       "asset": "POL",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "BSC",
       "asset": "BNB",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Avalanche",
       "asset": "AVAX",
-      "transactions": "tokens_in"
+      "transactions": "all"
     },
     {
       "name": "Zksync",
@@ -248,32 +248,32 @@
     {
       "name": "Mantle",
       "asset": "MNT",
-      "transactions": "tokens_in"
+      "transactions": "all"
     },
     {
       "name": "CronosChain",
       "asset": "CRO",
-      "transactions": "tokens_in"
+      "transactions": "all"
     },
     {
       "name": "Hyperliquid",
       "asset": "HYPE",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Sei",
       "asset": "SEI",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Robinhood",
       "asset": "ETH",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Monad",
       "asset": "MON",
-      "transactions": "tokens_in"
+      "transactions": "tokens"
     },
     {
       "name": "Bitcoin",
@@ -308,22 +308,22 @@
     {
       "name": "THORChain",
       "asset": "RUNE",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "MayaChain",
       "asset": "CACAO",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Cosmos",
       "asset": "ATOM",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Osmosis",
       "asset": "OSMO",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Kujira",
@@ -333,27 +333,27 @@
     {
       "name": "Dydx",
       "asset": "DYDX",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Noble",
       "asset": "USDC",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Akash",
       "asset": "AKT",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Terra",
       "asset": "LUNA",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "TerraClassic",
       "asset": "LUNC",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Solana",
@@ -363,42 +363,42 @@
     {
       "name": "Tron",
       "asset": "TRX",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Ripple",
       "asset": "XRP",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Sui",
       "asset": "SUI",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Ton",
       "asset": "TON",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Polkadot",
       "asset": "DOT",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Cardano",
       "asset": "ADA",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Bittensor",
       "asset": "TAO",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Near",
       "asset": "NEAR",
-      "transactions": "none"
+      "transactions": "all"
     },
     {
       "name": "Pearl",

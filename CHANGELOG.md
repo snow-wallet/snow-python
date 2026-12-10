@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.5.0
+
+The API as of Snow d7cb093.
+
+- Network Arbitrum records tokens transfers, was tokens_in
+- Network Base records tokens transfers, was tokens_in
+- Network Polygon records tokens transfers, was tokens_in
+- Network BSC records tokens transfers, was tokens_in
+- Network Avalanche records all transfers, was tokens_in
+- Network Mantle records all transfers, was tokens_in
+- Network CronosChain records all transfers, was tokens_in
+- Network Hyperliquid records tokens transfers, was tokens_in
+- Network Sei records tokens transfers, was tokens_in
+- Network Robinhood records tokens transfers, was tokens_in
+- Network Monad records tokens transfers, was tokens_in
+- Network THORChain records all transfers, was none
+- Network MayaChain records all transfers, was none
+- Network Cosmos records all transfers, was none
+- Network Osmosis records all transfers, was none
+- Network Dydx records all transfers, was none
+- Network Noble records all transfers, was none
+- Network Akash records all transfers, was none
+- Network Terra records all transfers, was none
+- Network TerraClassic records all transfers, was none
+- Network Tron records all transfers, was none
+- Network Ripple records all transfers, was none
+- Network Sui records all transfers, was none
+- Network Ton records all transfers, was none
+- Network Polkadot records all transfers, was none
+- Network Cardano records all transfers, was none
+- Network Bittensor records all transfers, was none
+- Network Near records all transfers, was none
+
 ## v0.4.0
 
 The API as of Snow 1c2b990.
