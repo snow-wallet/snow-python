@@ -66,9 +66,9 @@ def signing_string(
     )
 
 
-def _paged(target: str, limit: Optional[int], cursor: Optional[str]) -> str:
-    """target with a page's query."""
-    query = {}
+def _paged(target: str, limit: Optional[int], cursor: Optional[str], **filters: Any) -> str:
+    """target with a page's query and a list's filters (those not None)."""
+    query = {k: str(v) for k, v in filters.items() if v is not None}
     if limit is not None:
         query["limit"] = str(limit)
     if cursor:
@@ -118,6 +118,105 @@ class AccountsPage:
     """One page of the vault's accounts."""
 
     accounts: list[Account]
+    #: The next page's cursor, None on the last page.
+    next_cursor: Optional[str]
+
+
+def _millis(at: int) -> datetime:
+    return datetime.fromtimestamp(at / 1000, tz=timezone.utc)
+
+
+@dataclass(frozen=True)
+class Balance:
+    """What an account holds of one asset on one network, added up over the account's addresses there."""
+
+    #: The account's ID.
+    account_id: str
+    #: The network's name.
+    network: str
+    #: The asset's ticker.
+    asset: str
+    #: The token's contract, mint or denom. None for the network's coin.
+    contract: Optional[str]
+    #: The amount held, in whole units, as a decimal.
+    amount: str
+    #: When Snow read the balance, in Unix milliseconds.
+    as_of_millis: int
+
+    @property
+    def as_of(self) -> datetime:
+        """When Snow read the balance."""
+        return _millis(self.as_of_millis)
+
+
+@dataclass(frozen=True)
+class UnreadBalance:
+    """A network Snow couldn't read for an account. What the account holds there is not among the balances."""
+
+    account_id: str
+    network: str
+
+
+@dataclass(frozen=True)
+class Balances:
+    """A list of balances: by account (oldest first), then network, then asset, without zero balances."""
+
+    balances: list[Balance]
+    #: The networks Snow couldn't read.
+    unavailable: list[UnreadBalance]
+    #: The next page's cursor, None on the last page.
+    next_cursor: Optional[str]
+
+
+DIRECTION_IN = "in"
+DIRECTION_OUT = "out"
+
+
+@dataclass(frozen=True)
+class Transaction:
+    """One transfer of an asset into or out of an account, as Snow recorded it from the network.
+
+    A network transaction that moves two assets is two of them with the same hash.
+    """
+
+    #: The transfer's ID.
+    id: str
+    #: The account's ID.
+    account_id: str
+    #: The network's name.
+    network: str
+    #: The network transaction's hash.
+    hash: str
+    #: DIRECTION_IN or DIRECTION_OUT.
+    direction: str
+    #: The asset's ticker, as the token reports it.
+    asset: str
+    #: The token's contract or mint. None for the network's coin.
+    contract: Optional[str]
+    #: The amount, in whole units, as a decimal.
+    amount: str
+    #: The account's address.
+    address: str
+    #: The other side's address. None when the network names none.
+    counterparty: Optional[str]
+    #: The network transaction failed, and nothing moved.
+    failed: bool
+    #: Snow doesn't trust the transfer (a token it doesn't list or holds for spam, a zero amount, a look-alike sender).
+    flagged: bool
+    #: The network's time for the transaction, in Unix milliseconds.
+    time_millis: int
+
+    @property
+    def time(self) -> datetime:
+        """The network's time for the transaction."""
+        return _millis(self.time_millis)
+
+
+@dataclass(frozen=True)
+class TransactionsPage:
+    """One page of transactions."""
+
+    transactions: list[Transaction]
     #: The next page's cursor, None on the last page.
     next_cursor: Optional[str]
 
@@ -200,6 +299,94 @@ class Client:
         d = self.call("GET", _paged("/v1/accounts", limit, cursor))
         return AccountsPage(
             accounts=[Account(id=a["id"], label=a["label"], created_at_millis=a["created_at"]) for a in d["accounts"]],
+            next_cursor=d.get("next_cursor") or None,
+        )
+
+    def balances(self, *, account_id: Optional[str] = None, network: Optional[str] = None, asset: Optional[str] = None) -> Balances:
+        """Lists what the vault's accounts hold, or with account_id one account: every page.
+
+        GET /v1/balances or GET /v1/accounts/{account_id}/balances. network
+        and asset (a ticker) narrow it. Any role may call it.
+        """
+        balances: list[Balance] = []
+        unavailable: list[UnreadBalance] = []
+        cursor = None
+        while True:
+            page = self.balances_page(account_id=account_id, network=network, asset=asset, cursor=cursor)
+            balances.extend(page.balances)
+            unavailable.extend(u for u in page.unavailable if u not in unavailable)
+            cursor = page.next_cursor
+            if not cursor:
+                return Balances(balances=balances, unavailable=unavailable, next_cursor=None)
+
+    def balances_page(
+        self,
+        *,
+        account_id: Optional[str] = None,
+        network: Optional[str] = None,
+        asset: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> Balances:
+        """Reads one page of balances. A page can hold fewer than its limit, or none, and still have a next page."""
+        target = "/v1/balances" if account_id is None else f"/v1/accounts/{urllib.parse.quote(account_id, safe='')}/balances"
+        d = self.call("GET", _paged(target, limit, cursor, network=network, asset=asset))
+        return Balances(
+            balances=[
+                Balance(account_id=b["account_id"], network=b["network"], asset=b["asset"], contract=b.get("contract"), amount=b["amount"],
+                        as_of_millis=b["as_of"])
+                for b in d["balances"]
+            ],
+            unavailable=[UnreadBalance(account_id=u["account_id"], network=u["network"]) for u in d.get("unavailable") or []],
+            next_cursor=d.get("next_cursor") or None,
+        )
+
+    def transactions(self, **filters: Any) -> list[Transaction]:
+        """Lists the transfers into and out of the vault's accounts, or with account_id one account's: every page.
+
+        GET /v1/transactions or GET /v1/accounts/{account_id}/transactions.
+        Takes the filters of transactions_page. Any role may call it.
+        """
+        out: list[Transaction] = []
+        cursor = None
+        while True:
+            page = self.transactions_page(cursor=cursor, **filters)
+            out.extend(page.transactions)
+            cursor = page.next_cursor
+            if not cursor:
+                return out
+
+    def transactions_page(
+        self,
+        *,
+        account_id: Optional[str] = None,
+        direction: Optional[str] = None,
+        network: Optional[str] = None,
+        asset: Optional[str] = None,
+        from_time: Optional[datetime] = None,
+        to_time: Optional[datetime] = None,
+        after: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> TransactionsPage:
+        """Reads one page of transactions, the latest recorded first.
+
+        direction is DIRECTION_IN or DIRECTION_OUT. from_time and to_time
+        bound the network's time: at or after, and before. after is a
+        transaction's ID: only the transfers Snow recorded after it, the
+        earliest first.
+        """
+        target = "/v1/transactions" if account_id is None else f"/v1/accounts/{urllib.parse.quote(account_id, safe='')}/transactions"
+        millis = lambda at: None if at is None else round(at.timestamp() * 1000)  # noqa: E731
+        d = self.call("GET", _paged(target, limit, cursor, direction=direction, network=network, asset=asset, after=after,
+                                    **{"from": millis(from_time), "to": millis(to_time)}))
+        return TransactionsPage(
+            transactions=[
+                Transaction(id=t["id"], account_id=t["account_id"], network=t["network"], hash=t["hash"], direction=t["direction"], asset=t["asset"],
+                            contract=t.get("contract"), amount=t["amount"], address=t["address"], counterparty=t.get("counterparty"),
+                            failed=t["failed"], flagged=t["flagged"], time_millis=t["time"])
+                for t in d["transactions"]
+            ],
             next_cursor=d.get("next_cursor") or None,
         )
 

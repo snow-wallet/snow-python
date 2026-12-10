@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from cryptography.exceptions import InvalidSignature
@@ -72,6 +73,20 @@ class Handler(BaseHTTPRequestHandler):
             "/v1/accounts?limit=1": {"accounts": [main], "next_cursor": "b25l"},
             "/v1/accounts?limit=1&cursor=b25l": {"accounts": [desk]},
         }
+        eth = {"account_id": main["id"], "network": "Ethereum", "asset": "ETH", "contract": None, "amount": "1.25", "as_of": 1765300000000}
+        usdt = dict(eth, asset="USDT", contract="0xdAC1", amount="250", as_of=1765300001500)
+        ton = {"account_id": main["id"], "network": "Ton"}
+        tx = {"id": "b", "account_id": main["id"], "network": "Ethereum", "hash": "0xabc", "direction": "in", "asset": "USDT", "contract": "0xdAC1",
+              "amount": "250", "address": "0x8ba1", "counterparty": None, "failed": False, "flagged": True, "time": 1765300000000}
+        pages.update({
+            "/v1/balances": {"balances": [eth], "unavailable": [ton], "next_cursor": "b25l"},
+            "/v1/balances?cursor=b25l": {"balances": [usdt], "unavailable": [ton], "next_cursor": None},
+            f"/v1/accounts/{main['id']}/balances?network=Ethereum&asset=USDT&limit=5": {"balances": [usdt], "unavailable": [], "next_cursor": None},
+            "/v1/transactions": {"transactions": [tx], "next_cursor": "b25l"},
+            "/v1/transactions?cursor=b25l": {"transactions": [dict(tx, id="a", asset="ETH", contract=None)], "next_cursor": None},
+            f"/v1/accounts/{main['id']}/transactions?direction=in&network=Ethereum&asset=USDT&after=a&from=1765300000000&to=1765300060000&limit=1":
+                {"transactions": [tx], "next_cursor": "dHdv"},
+        })
         if self.path in pages:
             return self.answer(200, {"success": True, "code": 0, "data": pages[self.path]})
         if self.path == "/v1/limited":
@@ -127,6 +142,30 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(([a.label for a in first.accounts], first.next_cursor), (["Main"], "b25l"))
         last = c.accounts_page(limit=1, cursor=first.next_cursor)
         self.assertEqual(([a.label for a in last.accounts], last.next_cursor), (["Desk"], None))
+
+    def test_balances(self):
+        c = self.client()
+        got = c.balances()
+        main = "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70"
+        self.assertEqual([(b.account_id, b.network, b.asset, b.contract, b.amount, b.as_of_millis) for b in got.balances], [
+            (main, "Ethereum", "ETH", None, "1.25", 1765300000000), (main, "Ethereum", "USDT", "0xdAC1", "250", 1765300001500)])
+        self.assertEqual((got.unavailable, got.next_cursor), ([snowsign.UnreadBalance(main, "Ton")], None))
+        self.assertEqual(round(got.balances[1].as_of.timestamp() * 1000), 1765300001500)
+        self.assertEqual([s[1] for s in self.server.seen[-2:]], ["/v1/balances", "/v1/balances?cursor=b25l"])
+        one = c.balances_page(account_id=main, network="Ethereum", asset="USDT", limit=5)
+        self.assertEqual(([b.amount for b in one.balances], one.unavailable, one.next_cursor), (["250"], [], None))
+
+    def test_transactions(self):
+        c = self.client()
+        got = c.transactions()
+        main = "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70"
+        self.assertEqual(got[0], snowsign.Transaction("b", main, "Ethereum", "0xabc", snowsign.DIRECTION_IN, "USDT", "0xdAC1", "250", "0x8ba1", None,
+                                                      False, True, 1765300000000))
+        self.assertEqual(([t.id for t in got], got[1].contract, round(got[1].time.timestamp() * 1000)), (["b", "a"], None, 1765300000000))
+        at = got[0].time
+        page = c.transactions_page(account_id=main, direction="in", network="Ethereum", asset="USDT", after="a", from_time=at,
+                                   to_time=at + timedelta(minutes=1), limit=1)
+        self.assertEqual(([t.id for t in page.transactions], page.next_cursor), (["b"], "dHdv"))
 
     def test_call_signs_query_and_body(self):
         out = self.client().call("POST", "/v1/things?a=1&b=x%20y", {"n": 1})

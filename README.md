@@ -29,6 +29,10 @@ print(pong.message, pong.role)
 | `client.ping()` | [`GET /v1/ping`](https://docs.snowsign.io/reference/ping/) |
 | `client.accounts()` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/), every page |
 | `client.accounts_page(limit=, cursor=)` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/), one page |
+| `client.balances(account_id=, network=, asset=)` | [`GET /v1/balances`](https://docs.snowsign.io/reference/balances/), every page. With `account_id`, [one account's](https://docs.snowsign.io/reference/accounts/balances/) |
+| `client.balances_page(..., limit=, cursor=)` | The same, one page |
+| `client.transactions(account_id=, direction=, network=, asset=, from_time=, to_time=, after=)` | [`GET /v1/transactions`](https://docs.snowsign.io/reference/transactions/), every page. With `account_id`, [one account's](https://docs.snowsign.io/reference/accounts/transactions/) |
+| `client.transactions_page(..., limit=, cursor=)` | The same, one page |
 
 A list comes in [pages](https://docs.snowsign.io/pagination/). The plain method reads them all; the `_page` one returns one page and its `next_cursor`, `None` on the last.
 
