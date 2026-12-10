@@ -20,7 +20,10 @@
     "nonce_max_length": 64,
     "page_default": 100,
     "page_max": 500,
-    "page_accounts": 50
+    "page_accounts": 50,
+    "quote_seconds": 300,
+    "slippage_min_bps": 10,
+    "slippage_max_bps": 500
   },
   "roles": [
     "read",
@@ -67,6 +70,30 @@
       "role": "read",
       "summary": "Lists the transfers into and out of an account.",
       "paged": true
+    },
+    {
+      "method": "POST",
+      "path": "/v1/swaps/quote",
+      "role": "read",
+      "summary": "Quotes a spot swap between two assets of the vault's accounts."
+    },
+    {
+      "method": "POST",
+      "path": "/v1/swaps",
+      "role": "write",
+      "summary": "Makes the swap a quote offered, unless the price moved past the slippage."
+    },
+    {
+      "method": "POST",
+      "path": "/v1/transfers",
+      "role": "write",
+      "summary": "Transfers an asset between two accounts of the vault."
+    },
+    {
+      "method": "GET",
+      "path": "/v1/requests/{request_id}",
+      "role": "read",
+      "summary": "Reads a transfer or a swap's step."
     }
   ],
   "codes": [
@@ -183,6 +210,13 @@
       "fix": "The vault's owner approves the key in Snow Signer."
     },
     {
+      "code": 2010,
+      "name": "key_member_gone",
+      "status": 403,
+      "message": "The member who added this key can no longer sign in the vault.",
+      "fix": "A member who signs in the vault adds a new key."
+    },
+    {
       "code": 3000,
       "name": "account_not_found",
       "status": 404,
@@ -197,11 +231,81 @@
       "fix": "Use a transaction ID from the list of transactions."
     },
     {
+      "code": 3002,
+      "name": "quote_not_found",
+      "status": 404,
+      "message": "No such quote.",
+      "fix": "Ask for a new quote."
+    },
+    {
+      "code": 3003,
+      "name": "quote_expired",
+      "status": 409,
+      "message": "This quote expired.",
+      "fix": "Ask for a new quote."
+    },
+    {
+      "code": 3004,
+      "name": "quote_used",
+      "status": 409,
+      "message": "This quote was already used.",
+      "fix": "Ask for a new quote."
+    },
+    {
+      "code": 3005,
+      "name": "request_not_found",
+      "status": 404,
+      "message": "No such request.",
+      "fix": "Use a request ID from a transfer's or a swap's reply."
+    },
+    {
+      "code": 4000,
+      "name": "unprocessable",
+      "status": 422,
+      "message": "The request can't be done.",
+      "fix": "The error says why."
+    },
+    {
+      "code": 4001,
+      "name": "price_moved",
+      "status": 409,
+      "message": "The price moved past the slippage.",
+      "fix": "Ask for a new quote."
+    },
+    {
+      "code": 4002,
+      "name": "policy_refused",
+      "status": 403,
+      "message": "The vault's policy refused this.",
+      "fix": "The error names the rule. Change the request or the vault's policy."
+    },
+    {
+      "code": 4003,
+      "name": "vault_frozen",
+      "status": 403,
+      "message": "The vault is frozen.",
+      "fix": "Unfreeze the vault in Snow."
+    },
+    {
+      "code": 4004,
+      "name": "no_route",
+      "status": 422,
+      "message": "No provider offers this swap.",
+      "fix": "The quote's unavailable list says why."
+    },
+    {
       "code": 9000,
       "name": "internal",
       "status": 500,
       "message": "Something went wrong. Try again.",
       "fix": "Retry. If it keeps failing, contact Snow with the Snow-Request-Id."
+    },
+    {
+      "code": 9001,
+      "name": "unavailable",
+      "status": 503,
+      "message": "A service Snow depends on failed. Try again.",
+      "fix": "Retry later."
     }
   ],
   "networks": [

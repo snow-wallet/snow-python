@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.6.0
+
+The API as of Snow 25822fb.
+
+- New limit quote_seconds: 300
+- New limit slippage_max_bps: 500
+- New limit slippage_min_bps: 10
+- New endpoint POST /v1/swaps/quote
+- New endpoint POST /v1/swaps
+- New endpoint POST /v1/transfers
+- New endpoint GET /v1/requests/{request_id}
+- New response code 2010 key_member_gone
+- New response code 3002 quote_not_found
+- New response code 3003 quote_expired
+- New response code 3004 quote_used
+- New response code 3005 request_not_found
+- New response code 4000 unprocessable
+- New response code 4001 price_moved
+- New response code 4002 policy_refused
+- New response code 4003 vault_frozen
+- New response code 4004 no_route
+- New response code 9001 unavailable
+
 ## v0.5.0
 
 The API as of Snow d7cb093.

@@ -62,9 +62,31 @@ class Code(IntEnum):
     VAULT_UNAVAILABLE = 2008
     #: This API key is waiting for the owner's approval. (HTTP 401)
     KEY_PENDING = 2009
+    #: The member who added this key can no longer sign in the vault. (HTTP 403)
+    KEY_MEMBER_GONE = 2010
     #: No such account. (HTTP 404)
     ACCOUNT_NOT_FOUND = 3000
     #: No such transaction. (HTTP 404)
     TRANSACTION_NOT_FOUND = 3001
+    #: No such quote. (HTTP 404)
+    QUOTE_NOT_FOUND = 3002
+    #: This quote expired. (HTTP 409)
+    QUOTE_EXPIRED = 3003
+    #: This quote was already used. (HTTP 409)
+    QUOTE_USED = 3004
+    #: No such request. (HTTP 404)
+    REQUEST_NOT_FOUND = 3005
+    #: The request can't be done. (HTTP 422)
+    UNPROCESSABLE = 4000
+    #: The price moved past the slippage. (HTTP 409)
+    PRICE_MOVED = 4001
+    #: The vault's policy refused this. (HTTP 403)
+    POLICY_REFUSED = 4002
+    #: The vault is frozen. (HTTP 403)
+    VAULT_FROZEN = 4003
+    #: No provider offers this swap. (HTTP 422)
+    NO_ROUTE = 4004
     #: Something went wrong. Try again. (HTTP 500)
     INTERNAL = 9000
+    #: A service Snow depends on failed. Try again. (HTTP 503)
+    UNAVAILABLE = 9001
