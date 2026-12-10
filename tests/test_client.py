@@ -63,10 +63,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/ping":
             return self.answer(200, {"success": True, "code": 0, "data": {
                 "message": "pong", "vault_id": VAULT, "key_id": KEY, "role": "read", "time": 1796840030726}})
-        if self.path == "/v1/accounts":
-            return self.answer(200, {"success": True, "code": 0, "data": {"accounts": [
-                {"id": "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "label": "Main", "created_at": 1765300000000},
-                {"id": "8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081", "label": "Desk", "created_at": 1765300001500}]}})
+        main = {"id": "7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "label": "Main", "created_at": 1765300000000}
+        desk = {"id": "8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081", "label": "Desk", "created_at": 1765300001500}
+        pages = {
+            "/v1/accounts": {"accounts": [main], "next_cursor": "b25l"},
+            "/v1/accounts?cursor=b25l": {"accounts": [desk], "next_cursor": "dHdv"},
+            "/v1/accounts?cursor=dHdv": {"accounts": [], "next_cursor": None},
+            "/v1/accounts?limit=1": {"accounts": [main], "next_cursor": "b25l"},
+            "/v1/accounts?limit=1&cursor=b25l": {"accounts": [desk]},
+        }
+        if self.path in pages:
+            return self.answer(200, {"success": True, "code": 0, "data": pages[self.path]})
         if self.path == "/v1/limited":
             return self.answer(429, {"success": False, "code": 1003, "error": "Too many requests."})
         if self.path == "/v1/newer":
@@ -110,7 +117,16 @@ class ClientTest(unittest.TestCase):
             ("7c1e5b2a-9d43-4f0e-8a6b-2f3c4d5e6f70", "Main", 1765300000000),
             ("8d2f6c3b-0e54-4a1f-9b7c-3a4d5e6f7081", "Desk", 1765300001500)])
         self.assertEqual(round(got[1].created_at.timestamp() * 1000), 1765300001500)
-        self.assertEqual(self.server.seen[-1][:2], ("GET", "/v1/accounts"))
+        # Every page was read, by its cursor.
+        self.assertEqual([s[1] for s in self.server.seen[-3:]],
+                         ["/v1/accounts", "/v1/accounts?cursor=b25l", "/v1/accounts?cursor=dHdv"])
+
+    def test_accounts_page(self):
+        c = self.client()
+        first = c.accounts_page(limit=1)
+        self.assertEqual(([a.label for a in first.accounts], first.next_cursor), (["Main"], "b25l"))
+        last = c.accounts_page(limit=1, cursor=first.next_cursor)
+        self.assertEqual(([a.label for a in last.accounts], last.next_cursor), (["Desk"], None))
 
     def test_call_signs_query_and_body(self):
         out = self.client().call("POST", "/v1/things?a=1&b=x%20y", {"n": 1})

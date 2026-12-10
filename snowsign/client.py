@@ -66,6 +66,16 @@ def signing_string(
     )
 
 
+def _paged(target: str, limit: Optional[int], cursor: Optional[str]) -> str:
+    """target with a page's query."""
+    query = {}
+    if limit is not None:
+        query["limit"] = str(limit)
+    if cursor:
+        query["cursor"] = cursor
+    return target + "?" + urllib.parse.urlencode(query) if query else target
+
+
 @dataclass(frozen=True)
 class Pong:
     """The answer to Client.ping."""
@@ -101,6 +111,15 @@ class Account:
     def created_at(self) -> datetime:
         """When the account was created."""
         return datetime.fromtimestamp(self.created_at_millis / 1000, tz=timezone.utc)
+
+
+@dataclass(frozen=True)
+class AccountsPage:
+    """One page of the vault's accounts."""
+
+    accounts: list[Account]
+    #: The next page's cursor, None on the last page.
+    next_cursor: Optional[str]
 
 
 class Client:
@@ -159,12 +178,30 @@ class Client:
         )
 
     def accounts(self) -> list[Account]:
-        """Lists the vault's accounts, oldest first, without the archived ones: GET /v1/accounts.
+        """Lists the vault's accounts, oldest first, without the archived ones: GET /v1/accounts, every page.
 
         Any role may call it.
         """
-        d = self.call("GET", "/v1/accounts")
-        return [Account(id=a["id"], label=a["label"], created_at_millis=a["created_at"]) for a in d["accounts"]]
+        out: list[Account] = []
+        cursor = None
+        while True:
+            page = self.accounts_page(cursor=cursor)
+            out.extend(page.accounts)
+            cursor = page.next_cursor
+            if not cursor:
+                return out
+
+    def accounts_page(self, *, limit: Optional[int] = None, cursor: Optional[str] = None) -> AccountsPage:
+        """Reads one page of the vault's accounts.
+
+        limit is how many to ask for (None leaves it to Snow), cursor the
+        next_cursor of the page before (None asks for the first page).
+        """
+        d = self.call("GET", _paged("/v1/accounts", limit, cursor))
+        return AccountsPage(
+            accounts=[Account(id=a["id"], label=a["label"], created_at_millis=a["created_at"]) for a in d["accounts"]],
+            next_cursor=d.get("next_cursor") or None,
+        )
 
     def call(self, method: str, target: str, body: Any = None) -> Any:
         """Sends a signed request and returns the response's data.

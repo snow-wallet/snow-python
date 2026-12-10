@@ -27,7 +27,10 @@ print(pong.message, pong.role)
 | Method | Endpoint |
 |---|---|
 | `client.ping()` | [`GET /v1/ping`](https://docs.snowsign.io/reference/ping/) |
-| `client.accounts()` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/) |
+| `client.accounts()` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/), every page |
+| `client.accounts_page(limit=, cursor=)` | [`GET /v1/accounts`](https://docs.snowsign.io/reference/accounts/), one page |
+
+A list comes in [pages](https://docs.snowsign.io/pagination/). The plain method reads them all; the `_page` one returns one page and its `next_cursor`, `None` on the last.
 
 Timestamps are Unix milliseconds (`created_at_millis`), with a `datetime` beside each (`created_at`).
 

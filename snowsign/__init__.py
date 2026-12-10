@@ -12,13 +12,14 @@ is signed with the private key.
 
 from ._spec import API_VERSION, ROLE_READ, ROLE_WRITE, SCHEME
 from ._version import __version__
-from .client import DEFAULT_BASE_URL, Account, Client, Pong, load_private_key, signing_string
+from .client import DEFAULT_BASE_URL, Account, AccountsPage, Client, Pong, load_private_key, signing_string
 from .errors import APIError, Code
 
 __all__ = [
     "API_VERSION",
     "APIError",
     "Account",
+    "AccountsPage",
     "Client",
     "Code",
     "DEFAULT_BASE_URL",
