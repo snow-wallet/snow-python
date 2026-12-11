@@ -555,18 +555,21 @@ class Client:
             unavailable=[SwapUnavailable(provider=u["provider"], reason=u["reason"]) for u in d.get("unavailable") or []],
         )
 
-    def swap(self, quote_id: str, *, slippage_bps: int, provider: Optional[str] = None) -> Swap:
+    def swap(self, quote_id: str, *, slippage_bps: int, provider: Optional[str] = None, order_expiry_secs: Optional[int] = None) -> Swap:
         """Makes the swap a quote offered: POST /v1/swaps. The key needs the write role.
 
         slippage_bps is the slippage the swap tolerates, in basis points.
         provider is one of the quote's offers; None is the best. When the
         price moved past the slippage nothing is made and the APIError's
         code is Code.PRICE_MOVED; the quote can be used again until it
-        expires.
+        expires. order_expiry_secs is how long a swap by signed order
+        stays open to be filled (120 to 1800; None is 1800).
         """
         body: dict[str, Any] = {"quote_id": quote_id, "slippage_bps": slippage_bps}
         if provider is not None:
             body["provider"] = provider
+        if order_expiry_secs is not None:
+            body["order_expiry_secs"] = order_expiry_secs
         d = self.call("POST", "/v1/swaps", body)
         return Swap(provider=d["provider"], amount_out=d["amount_out"], min_out=d["min_out"], requests=[_request(r) for r in d["requests"]])
 
