@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.2
+
+- `swap(order_expiry_secs=...)`: how long a swap by signed order stays open to be filled
+- The version is set again: v0.7.0 and v0.7.1 shipped without one and do not install
+
 ## v0.7.0
 
 - `quote_swap(to_address=...)`: a swap delivered to an address outside the vault, through NEAR Intents
