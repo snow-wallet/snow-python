@@ -299,6 +299,9 @@ class SwapOffer:
     steps: list[str]
     #: What the steps cost, in whole units of the source network's coin. None where Snow doesn't know.
     network_fee: Optional[str]
+    #: ``network_fee`` in US dollars: "0" for a swap the vault only signs
+    #: messages for. None where Snow has no price.
+    network_fee_usd: Optional[str]
     #: The account lacks the source network's coin to pay the network fee.
     fee_short: bool
 
@@ -541,7 +544,8 @@ class Client:
             quote_id=d["quote_id"], expires_at_millis=d["expires_at"], amount=d["amount"],
             offers=[SwapOffer(provider=o["provider"], amount_out=o["amount_out"], amount_in_usd=o.get("amount_in_usd"),
                               amount_out_usd=o.get("amount_out_usd"), fee_usd=o.get("fee_usd"), seconds=o["seconds"], steps=list(o["steps"]),
-                              network_fee=o.get("network_fee"), fee_short=o["fee_short"]) for o in d["offers"]],
+                              network_fee=o.get("network_fee"), network_fee_usd=o.get("network_fee_usd"),
+                              fee_short=o["fee_short"]) for o in d["offers"]],
             unavailable=[SwapUnavailable(provider=u["provider"], reason=u["reason"]) for u in d.get("unavailable") or []],
         )
 
