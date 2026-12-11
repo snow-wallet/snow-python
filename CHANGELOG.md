@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.2
+
+- `SwapOffer.network_fee_usd`: a swap's network fee in US dollars, "0" for a swap the vault only signs messages for
+
 ## v0.6.0
 
 The API as of Snow 25822fb.
