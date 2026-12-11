@@ -525,12 +525,16 @@ class Client:
         amount: Optional[str] = None,
         max: bool = False,
         to_account_id: Optional[str] = None,
+        to_address: Optional[str] = None,
     ) -> SwapQuote:
         """Quotes a spot swap: POST /v1/swaps/quote. Any role may call it.
 
         A contract of None is the network's coin. Give amount, in whole
         units, or max=True for the most the account can swap. When no
         provider offers the swap the APIError's code is Code.NO_ROUTE.
+        to_address is an address outside the vault that receives, on the
+        to network, in place of an account: only NEAR Intents delivers
+        there.
         """
         body: dict[str, Any] = {"account_id": account_id, "from": _asset(from_network, from_contract), "to": _asset(to_network, to_contract)}
         if amount is not None:
@@ -539,6 +543,8 @@ class Client:
             body["max"] = True
         if to_account_id is not None:
             body["to_account_id"] = to_account_id
+        if to_address is not None:
+            body["to_address"] = to_address
         d = self.call("POST", "/v1/swaps/quote", body)
         return SwapQuote(
             quote_id=d["quote_id"], expires_at_millis=d["expires_at"], amount=d["amount"],

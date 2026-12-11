@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0
+
+- `quote_swap(to_address=...)`: a swap delivered to an address outside the vault, through NEAR Intents
+
 ## v0.6.2
 
 - `SwapOffer.network_fee_usd`: a swap's network fee in US dollars, "0" for a swap the vault only signs messages for
